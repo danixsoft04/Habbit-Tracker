@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10251d">
+<meta name="description" content="A simple personal habit tracker that works offline.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>Discipline — Habit Tracker</title>
+<style>
+:root{--bg:#f4f7f5;--card:#fff;--ink:#17231d;--muted:#718078;--line:#e4ebe6;--green:#16794b;--green2:#e6f5ec;--dark:#10251d;--red:#b94b4b;--shadow:0 8px 28px rgba(22,48,34,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{max-width:900px;margin:auto;padding:22px 16px 48px}
+header{background:var(--dark);color:white;border-radius:22px;padding:24px;margin-bottom:18px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff20;border-radius:50%;right:-45px;top:-85px;box-shadow:0 0 0 25px #ffffff08,0 0 0 50px #ffffff05}
+.brand{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#a8cbb6;font-weight:800}
+h1{font-size:clamp(28px,5vw,38px);margin:8px 0 4px;letter-spacing:-1px}
+header p{margin:0;color:#c7d8ce;max-width:560px}
+.headerrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:relative;z-index:1}
+.today{white-space:nowrap;color:#dcebe2;font-size:13px;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.stat,.panel,.habit{background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+.stat{padding:16px}.stat strong{display:block;font-size:27px;letter-spacing:-1px}.stat span{font-size:12px;color:var(--muted)}
+.panel{padding:17px;margin:16px 0}
+.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+h2{font-size:17px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.btn{border:0;border-radius:11px;padding:10px 14px;font-weight:700}
+.primary{background:var(--green);color:white}.soft{background:var(--green2);color:var(--green)}.plain{background:#f0f3f1;color:#42534a}.danger{background:#fff0f0;color:var(--red)}
+.addrow{display:flex;gap:8px}.addrow input{flex:1;min-width:0}
+input,select{border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 12px;color:var(--ink);outline:none}
+input:focus,select:focus{border-color:#68a887;box-shadow:0 0 0 3px #16794b18}
+.habits{display:grid;gap:10px}
+.habit{padding:14px;box-shadow:none}
+.habit-top{display:flex;align-items:center;gap:12px}
+.check{width:30px;height:30px;border:2px solid #cbd8cf;border-radius:10px;background:white;display:grid;place-items:center;flex-shrink:0;color:white;font-weight:900}
+.check.done{background:var(--green);border-color:var(--green)}
+.habit-name{font-weight:750;flex:1;overflow-wrap:anywhere}
+.habit-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.habit-actions{display:flex;gap:5px}
+.iconbtn{border:0;background:#f3f6f4;color:#637269;border-radius:9px;padding:7px 9px;font-size:12px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:13px}
+.daycell{text-align:center;font-size:10px;color:var(--muted)}
+.dot{height:24px;border-radius:7px;background:#f0f3f1;margin-top:4px;display:grid;place-items:center;color:#87938b;font-size:11px}
+.dot.yes{background:var(--green2);color:var(--green);font-weight:800}
+.dot.today{outline:2px solid #a5cbb4;outline-offset:1px}
+.progressline{height:7px;border-radius:20px;background:#edf1ee;overflow:hidden;margin-top:12px}
+.progressline i{display:block;height:100%;background:var(--green);border-radius:20px}
+.empty{text-align:center;padding:28px 12px;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);margin-bottom:4px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar input{padding:8px 10px}
+.footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+.modalback{position:fixed;inset:0;background:#07150dcc;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modalback.show{display:flex}.modal{background:white;border-radius:18px;padding:20px;width:min(420px,100%);box-shadow:0 20px 70px #0004}
+.modal h2{margin-bottom:14px}.modal input{width:100%;margin-bottom:10px}
+.modalactions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+@media(max-width:560px){.app{padding:14px 12px 35px}.stats{gap:7px}.stat{padding:12px}.stat strong{font-size:23px}.stat span{font-size:11px}.panel{padding:14px}.headerrow{display:block}.today{text-align:left;margin-top:12px}.habit{padding:12px}.iconbtn{padding:7px}.addrow{flex-wrap:wrap}.addrow input{flex-basis:100%}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="headerrow">
+    <div>
+      <div class="brand">Personal growth system</div>
+      <h1>Discipline</h1>
+      <p>Build consistency, one habit at a time. Track what you commit to and prove it through daily action.</p>
+    </div>
+    <div class="today" id="todayLabel"></div>
+  </div>
+</header>
+
+<section class="stats">
+  <div class="stat"><strong id="totalHabits">0</strong><span>Active habits</span></div>
+  <div class="stat"><strong id="todayCount">0/0</strong><span>Completed today</span></div>
+  <div class="stat"><strong id="todayRate">0%</strong><span>Today's discipline</span></div>
+</section>
+
+<section class="panel">
+  <div class="panelhead"><div><h2>My habits</h2><p class="sub">Each habit is tracked separately, every day.</p></div></div>
+  <form class="addrow" id="addForm">
+    <input id="habitInput" maxlength="60" placeholder="e.g. Read for 30 minutes" aria-label="New habit name" required>
+    <button class="btn primary" type="submit">+ Add habit</button>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panelhead">
+    <div><h2>Daily check-in</h2><p class="sub">Tick a habit when you complete it. Your history is saved on this device.</p></div>
+    <div class="toolbar"><input type="date" id="selectedDate" aria-label="Choose date"></div>
+  </div>
+  <div id="habitList" class="habits"></div>
+</section>
+
+<section class="panel">
+  <div class="panelhead"><div><h2>Discipline overview</h2><p class="sub">Your completion record for the last 7 days.</p></div></div>
+  <div id="overview"></div>
+</section>
+<section class="panel">
+  <div class="panelhead"><div><h2>Backup your progress</h2><p class="sub">Your habits are stored on this device. Export a backup before changing phones or browsers.</p></div></div>
+  <div class="toolbar">
+    <button class="btn soft" id="exportBackup" type="button">Export backup</button>
+    <button class="btn plain" id="importBackup" type="button">Import backup</button>
+    <input id="backupFile" type="file" accept="application/json,.json" hidden>
+  </div>
+</section>
+<div class="footer">Discipline works offline. Your data stays in this browser on this device unless you export and move a backup.</div>
+</div>
+
+<div class="modalback" id="editModal">
+ <div class="modal">
+  <h2>Edit habit</h2>
+  <input id="editName" maxlength="60" aria-label="Habit name">
+  <div class="modalactions">
+   <button class="btn plain" id="cancelEdit">Cancel</button>
+   <button class="btn primary" id="saveEdit">Save changes</button>
+  </div>
+ </div>
+</div>
+
+<script>
+const KEY='discipline_habits_v1';
+let data=loadData(), editingId=null;
+const $=id=>document.getElementById(id);
+function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.habits))return x}catch(e){}return {habits:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function localDate(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
+function dateObj(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function shiftDate(s,n){const d=dateObj(s);d.setDate(d.getDate()+n);return localDate(d)}
+function fmt(s){return dateObj(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}
+function completed(h,date){return !!h.logs?.[date]}
+function streak(h){let n=0,d=localDate();while(completed(h,d)){n++;d=shiftDate(d,-1)}return n}
+function rate(h,days=7){let n=0,t=localDate();for(let i=0;i<days;i++)if(completed(h,shiftDate(t,-i)))n++;return Math.round(n/days*100)}
+function render(){
+ const today=localDate(), selected=$('selectedDate').value||today;
+ $('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+ $('totalHabits').textContent=data.habits.length;
+ const count=data.habits.filter(h=>completed(h,today)).length;
+ $('todayCount').textContent=`${count}/${data.habits.length}`;
+ $('todayRate').textContent=(data.habits.length?Math.round(count/data.habits.length*100):0)+'%';
+ $('habitList').innerHTML='';
+ if(!data.habits.length){$('habitList').innerHTML='<div class="empty"><strong>No habits added yet</strong>Add your first habit above and start building your discipline.</div>'}
+ data.habits.forEach(h=>{
+  const done=completed(h,selected),el=document.createElement('div');el.className='habit';
+  const top=document.createElement('div');top.className='habit-top';
+  const check=document.createElement('button');check.className='check'+(done?' done':'');check.setAttribute('aria-label',done?'Mark incomplete':'Mark complete');check.textContent=done?'✓':'';
+  check.onclick=()=>{h.logs=h.logs||{};if(h.logs[selected])delete h.logs[selected];else h.logs[selected]=true;save();render()};
+  const info=document.createElement('div');info.style.flex='1';const name=document.createElement('div');name.className='habit-name';name.textContent=h.name;
+  const meta=document.createElement('div');meta.className='habit-meta';meta.textContent=`${streak(h)} day current streak · ${rate(h)}% over 7 days`;
+  info.append(name,meta);
+  const actions=document.createElement('div');actions.className='habit-actions';
+  const edit=document.createElement('button');edit.className='iconbtn';edit.textContent='Edit';edit.onclick=()=>openEdit(h.id);
+  const del=document.createElement('button');del.className='iconbtn';del.textContent='Delete';del.onclick=()=>deleteHabit(h.id);
+  actions.append(edit,del);top.append(check,info,actions);el.append(top);
+  const week=document.createElement('div');week.className='week';
+  const labels=['M','T','W','T','F','S','S'];
+  // Show the most recent seven days, oldest first.
+  for(let i=6;i>=0;i--){const day=shiftDate(today,-i),cell=document.createElement('div');cell.className='daycell';cell.textContent=labels[(dateObj(day).getDay()+6)%7];
+   const dot=document.createElement('div');dot.className='dot'+(completed(h,day)?' yes':'')+(day===today?' today':'');dot.textContent=completed(h,day)?'✓':'·';cell.append(dot);week.append(cell)}
+  el.append(week);$('habitList').append(el);
+ });
+ renderOverview();
+}
+function renderOverview(){
+ const box=$('overview');box.innerHTML='';
+ if(!data.habits.length){box.innerHTML='<p class="sub">Your weekly overview will appear after you add habits.</p>';return}
+ data.habits.forEach(h=>{
+  const row=document.createElement('div');row.style.margin='13px 0';
+  const line=document.createElement('div');line.style.display='flex';line.style.justifyContent='space-between';line.style.gap='8px';
+  const nm=document.createElement('strong');nm.style.fontSize='13px';nm.textContent=h.name;
+  const pct=document.createElement('span');pct.style.fontSize='13px';pct.style.color='var(--muted)';pct.textContent=rate(h)+'%';
+  line.append(nm,pct);const bar=document.createElement('div');bar.className='progressline';const fill=document.createElement('i');fill.style.width=rate(h)+'%';bar.append(fill);row.append(line,bar);box.append(row);
+ });
+}
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const name=$('habitInput').value.trim();if(!name)return;if(data.habits.some(h=>h.name.toLowerCase()===name.toLowerCase())){alert('That habit already exists.');return}data.habits.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,logs:{}});$('habitInput').value='';save();render()});
+function openEdit(id){const h=data.habits.find(x=>x.id===id);if(!h)return;editingId=id;$('editName').value=h.name;$('editModal').classList.add('show');$('editName').focus()}
+$('cancelEdit').onclick=()=>{$('editModal').classList.remove('show');editingId=null};
+$('saveEdit').onclick=()=>{const name=$('editName').value.trim();if(!name)return;if(data.habits.some(h=>h.id!==editingId&&h.name.toLowerCase()===name.toLowerCase())){alert('A habit with that name already exists.');return}const h=data.habits.find(x=>x.id===editingId);if(h)h.name=name;save();$('editModal').classList.remove('show');editingId=null;render()};
+function deleteHabit(id){const h=data.habits.find(x=>x.id===id);if(!h)return;if(confirm(`Delete "${h.name}" and its tracking history? This cannot be undone.`)){data.habits=data.habits.filter(x=>x.id!==id);save();render()}}
+$('selectedDate').value=localDate();$('selectedDate').addEventListener('change',render);
+render();
+
+$('exportBackup').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({app:'Discipline Habit Tracker',version:1,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='discipline-backup-'+localDate()+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('importBackup').addEventListener('click',()=>$('backupFile').click());
+$('backupFile').addEventListener('change',async e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    const incoming=parsed.data||parsed;
+    if(!incoming||!Array.isArray(incoming.habits))throw new Error('Invalid backup');
+    if(!confirm('Import this backup? It will replace the habits currently saved in this browser.'))return;
+    data={habits:incoming.habits};save();render();alert('Backup imported successfully.');
+  }catch(err){alert('That file is not a valid Discipline backup.');}
+  finally{e.target.value='';}
+});
+
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(err=>console.log('Offline setup unavailable:',err)));
+}
+</script>
+</body>
+</html>
